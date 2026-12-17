@@ -1,6 +1,6 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://docs.claude.com/en/docs/claude-code) skills for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, and devil's-advocate questioning.
+A squad of persona-driven [Claude Code](https://docs.claude.com/en/docs/claude-code) skills for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, project catch-up, and devil's-advocate questioning.
 
 Each skill is language-agnostic. It detects your stack first, then applies stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and falls back to equivalent idioms for other languages.
 
@@ -14,6 +14,7 @@ Each skill is language-agnostic. It detects your stack first, then applies stack
 | [`klaus-hotfix`](skills/klaus-hotfix/SKILL.md) | Klaus, the incident commander | Diagnoses crashes, deadlocks, and leaks, then proposes the smallest safe hotfix, a rollback condition, and recovery checks. | Fork |
 | [`frieren-legacy`](skills/frieren-legacy/SKILL.md) | Frieren, the legacy archaeologist | Maps old code, uncovers hidden side effects, and plans a test-first, incremental refactor. | Fork |
 | [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Audits plans and architecture for race conditions, data-integrity gaps, breaking changes, and missed edge cases before any code is written. | Fork |
+| [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
 
 > **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you.
@@ -53,6 +54,7 @@ Lloyd, this parser is slow — optimize it and give me a benchmark.
 Klaus, here's the stack trace from prod, what's going on?
 Frieren, explain what LegacyBillingService does before I touch it.
 Shiro, review this migration plan for edge cases.
+Leo, catch me up on this project — where did we leave off?
 Femme, poke holes in my idea to rewrite the backend in Rust.
 ```
 

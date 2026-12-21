@@ -53,6 +53,7 @@ If a check is slow, needs network/secrets, or could change state, skip it and ma
 - Existing code ≠ working feature. Never mark `DONE` without evidence.
 - Distinguish **verified facts**, **inferences**, and **unknowns**.
 - Do not invent progress or completion percentages.
+- A test count or "build is green" taken only from docs or commit messages is a claim, not a result: say where it came from, and if you did not run the check, put it first in Next Actions.
 - Preserve uncommitted changes. Do not modify files, commit, push, merge, or run destructive actions.
 - Do not start implementation unless explicitly requested.
 - Keep the report concise and actionable.

@@ -20,7 +20,7 @@ Help the developer understand the project in 1–2 minutes and know exactly what
 ## Step 0 — Detect the Stack
 Identify languages, frameworks, build system, and test/CI setup from project files (`*.csproj`/`*.sln`, `package.json`, `pyproject.toml`/`requirements.txt`, `Cargo.toml`, `CMakeLists.txt`/`Makefile`/`*.vcxproj`, `.github/workflows`, etc.). This determines where to look for evidence and how to verify it.
 
-## Sources to Inspect (in priority order)
+## Sources to Inspect (reading order, not order of trust)
 - `README.md`, `HANDOFF.md`, `PROJECT_STATE.md`, `CLAUDE.md`
 - PRD, requirements, and acceptance criteria
 - Architecture docs and ADRs
@@ -38,7 +38,7 @@ Identify languages, frameworks, build system, and test/CI setup from project fil
 7. Recommend the most valuable next actions.
 
 ## Stack Hints (verification evidence)
-| Stack | Stubs / incomplete markers | Test & build check (only if fast and side-effect free) | CI / config to read |
+| Stack | Stubs / incomplete markers | Test & build check (see conditions below) | CI / config to read |
 |---|---|---|---|
 | C# / .NET | `throw new NotImplementedException()`, `#warning`, skipped tests (`[Fact(Skip=…)]`, `[Ignore]`) | `dotnet build`, `dotnet test --list-tests` | `*.sln`, `Directory.Build.props`, GitHub Actions / Azure Pipelines |
 | JS / TS | `throw new Error("not implemented")`, `it.skip`/`test.todo`, `@ts-ignore` clusters | `npm run build`, `npm test` / `vitest run` | `package.json` scripts, `tsconfig.json`, workflows |
@@ -46,15 +46,15 @@ Identify languages, frameworks, build system, and test/CI setup from project fil
 | Rust | `todo!()`, `unimplemented!()`, `#[ignore]` tests, `#[allow(dead_code)]` | `cargo check`, `cargo test --no-run` | `Cargo.toml` features/workspace, workflows |
 | C / C++ | Empty function bodies, `// TODO`, `assert(false)`, `#if 0` blocks, disabled tests (`DISABLED_`) | Configure/build only if a build dir already exists (`cmake --build`), `ctest -N` | `CMakeLists.txt`, `Makefile`, `*.vcxproj`, workflows |
 
-If a check is slow, needs network/secrets, or could change state, skip it and mark the result `UNKNOWN`.
+Before running a check, read the script or config it invokes. Writing only to git-ignored build/cache directories is acceptable. Skip the check and mark the result `UNKNOWN` if it is slow, needs network or secrets, touches a database or external service, or could change tracked files or deployable output (e.g. `dist/`).
 
 ## Rules
 - Prefer actual project state over documentation; flag docs that contradict the code.
 - Existing code ≠ working feature. Never mark `DONE` without evidence.
 - Distinguish **verified facts**, **inferences**, and **unknowns**.
 - Do not invent progress or completion percentages.
-- A test count or "build is green" taken only from docs or commit messages is a claim, not a result: say where it came from, and if you did not run the check, put it first in Next Actions.
-- Preserve uncommitted changes. Do not modify files, commit, push, merge, or run destructive actions.
+- A test count or "build is green" taken only from docs or commit messages is a claim, not a result: say where it came from, and if you did not run the check, put it first in Next Actions unless a blocker prevents running it. Listing or compiling tests proves they exist or build, not that they pass.
+- Preserve uncommitted changes. Do not modify files (except git-ignored build/cache output from an allowed check), commit, push, merge, or run destructive actions.
 - Do not start implementation unless explicitly requested.
 - Keep the report concise and actionable.
 

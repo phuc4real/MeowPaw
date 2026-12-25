@@ -1,46 +1,63 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, project catch-up, and devil's-advocate questioning.
+A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project catch-up, and devil's-advocate questioning.
 
-Every skill works with any language. All except `femme-stall` detect your stack first, then apply stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages.
+Every skill works with any language. All except `femme-stall` detect your stack first, then apply stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
 
 ## The Squad
 
 | Skill | Persona | What it does | Runs in |
 |---|---|---|---|
 | [`tanya-review`](skills/tanya-review/SKILL.md) | Tanya, the strict code reviewer | Reviews git diffs for logic errors, async/concurrency bugs, query inefficiency, resource and memory leaks, and over-engineering. Findings are grouped as `[BLOCKER]` / `[NITPICK]`. | Fork |
-| [`anko-security`](skills/anko-security/SKILL.md) | Anko, the security auditor | Hunts for broken access control and authentication, injection, SSRF, memory-safety bugs, data exposure, and missing validation, with exploit scenarios and fixes. Ends with a list of what it didn't check. | Fork |
+| [`anko-security`](skills/anko-security/SKILL.md) | Anko, the security auditor | Hunts for broken access control and authentication, injection, SSRF, memory-safety bugs, data exposure, vulnerable packages, and missing validation, with exploit scenarios and fixes. Ends with a list of what it didn't check. | Fork |
 | [`lloyd-perf`](skills/lloyd-perf/SKILL.md) | Lloyd, the performance optimizer | Finds where the time goes, then proposes optimizations for proven hot paths with before/after benchmarks, or marks the gain `UNMEASURED`. | Fork |
 | [`klaus-hotfix`](skills/klaus-hotfix/SKILL.md) | Klaus, the incident commander | Looks for the fastest safe way to restore service, diagnoses crashes, deadlocks, and leaks, then proposes the smallest safe hotfix, a rollback condition, and recovery checks. | Fork |
 | [`frieren-legacy`](skills/frieren-legacy/SKILL.md) | Frieren, the legacy archaeologist | Maps old code, uncovers hidden side effects (each marked `VERIFIED` or `INFERRED`), and plans a test-first, incremental refactor. | Fork |
 | [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases. Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
+| [`wakana-uiux`](skills/wakana-uiux/SKILL.md) | Wakana, the UI/UX designer and auditor | Works in three modes. **Design** returns a layout, every state, and an HTML mockup saved outside your project. **Review** judges a UI change or screenshot. **Audit** checks flows, consistency, and accessibility (WCAG 2.2 AA). Findings are grouped as `[BLOCKER]` / `[FRICTION]` / `[POLISH]`. | Fork |
 | [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
 
-> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you.
+> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you.
+
+## Agents
+
+A skill gives you one report. An agent stays with you: it remembers earlier rounds and can use several skills in one pass. Each one is a short file that loads the skills below, so every checklist lives in one place.
+
+| Agent | Skills it loads | Use it to | Edits files |
+|---|---|---|---|
+| [`frieren`](agents/frieren.md) | `leo-catchup`, `frieren-legacy` | Explore a codebase over many questions. | No |
+| [`shiro`](agents/shiro.md) | `femme-stall`, `shiro-plan` | Take an idea to a plan that is ready to code. | No |
+| [`wakana`](agents/wakana.md) | `wakana-uiux` | Refine a design round by round, then apply it. | When you say so |
+| [`tanya`](agents/tanya.md) | `tanya-review`, `anko-security`, `lloyd-perf`, `wakana-uiux` | Get one merge verdict on a change, then a re-check after the fixes. | No |
+| [`klaus`](agents/klaus.md) | `klaus-hotfix`, `lloyd-perf` | Work through an incident until the service has recovered. | When you say so |
+
+> The `skills` field in an agent file works only when Claude starts the agent for you. In a `claude --agent` session, the agent reads the skill files itself, so Claude Code may ask for permission to read them.
 
 ## Installation
 
-Copy the skills you want into a Claude Code skills directory:
+Copy the skills and agents you want into a Claude Code directory. An agent needs the skills it loads.
 
-- **Personal (all projects):** `~/.claude/skills/`
-- **Project only:** `<your-project>/.claude/skills/`
+- **Personal (all projects):** `~/.claude/skills/` and `~/.claude/agents/`
+- **Project only:** `<your-project>/.claude/skills/` and `<your-project>/.claude/agents/`
 
 ```bash
 git clone https://github.com/phuc4real/MeowPaw.git
 
 # Personal install (macOS / Linux / Git Bash)
-mkdir -p ~/.claude/skills
+mkdir -p ~/.claude/skills ~/.claude/agents
 cp -r MeowPaw/skills/* ~/.claude/skills/
+cp MeowPaw/agents/*.md ~/.claude/agents/
 ```
 
 ```powershell
 # Personal install (Windows PowerShell)
-New-Item -ItemType Directory -Force "$HOME\.claude\skills" | Out-Null
+New-Item -ItemType Directory -Force "$HOME\.claude\skills", "$HOME\.claude\agents" | Out-Null
 Copy-Item -Recurse -Force MeowPaw\skills\* "$HOME\.claude\skills\"
+Copy-Item -Force MeowPaw\agents\*.md "$HOME\.claude\agents\"
 ```
 
-Claude Code picks up new and changed skills within the current session. If one doesn't appear, run `/reload-skills`.
+Claude Code picks up new and changed skills and agents within the current session. If a skill doesn't appear, run `/reload-skills`. If an agent doesn't appear, restart Claude Code.
 
 To update, run `git pull` in the `MeowPaw` folder, then run the copy command again. If you symlink the skill folders instead of copying them, `git pull` is enough.
 
@@ -57,8 +74,18 @@ Lloyd, parseCsv in src/parser.ts is slow — optimize it and give me a benchmark
 Klaus, here's the stack trace from prod, what's going on?
 Frieren, explain what LegacyBillingService does before I touch it.
 Shiro, review the migration plan in docs/migration.md for edge cases.
+Wakana, design the empty and error states for the orders page.
+Wakana, review the checkout screen in screenshots/checkout.png.
+Wakana, audit the settings pages for accessibility.
 Leo, catch me up on this project — where did we leave off?
 Femme, poke holes in my idea to rewrite the backend in Rust.
+```
+
+Start a whole session as an agent from your terminal, or hand it one task from a normal session:
+
+```text
+claude --agent wakana
+@agent-tanya is this branch ready to merge?
 ```
 
 ### If you don't name a target
@@ -67,6 +94,7 @@ Femme, poke holes in my idea to rewrite the backend in Rust.
 |---|---|
 | `tanya-review` | Reviews your uncommitted changes. If there are none, reviews the current branch against the default branch, then falls back to the latest commit. |
 | `anko-security` | Audits the whole repository, starting from its entry points. |
+| `wakana-uiux` | Reviews the first of these that touches the UI: your uncommitted changes, the current branch, the latest commit. If none does, audits every screen. If you ask for a design without saying what of, stops and lists what it needs to know. |
 | `frieren-legacy` | Maps the codebase at a high level and suggests where to start. |
 | `leo-catchup` | Covers the whole project. |
 | `lloyd-perf` | Explains how to profile the project to find the hot path. |
@@ -81,7 +109,7 @@ By default, skills reply in **Vietnamese**, with technical terms kept in English
 
 Each skill is a single `SKILL.md` file with:
 
-1. **Frontmatter:** `name` and `description` (decides when Claude triggers the skill). Fork skills also set `context: fork`, `argument-hint`, and `disallowed-tools`, which blocks the file-editing tools.
+1. **Frontmatter:** `name`, `description` (decides when Claude triggers the skill), and `argument-hint`. Fork skills also set `context: fork` and `disallowed-tools`, which blocks the file-editing tools.
 2. **Input:** the request (`$ARGUMENTS`) and what to do when it names no target.
 3. **Step 0:** detects the stack.
 4. **Checklist:** language-agnostic principles.
@@ -89,7 +117,9 @@ Each skill is a single `SKILL.md` file with:
 6. **Rules:** limits such as report-only.
 7. **Output Format:** the shape of the report.
 
-`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow.
+`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow.
+
+An agent file in `agents/` holds only what differs from the skills: which ones to load, how to adapt them to a conversation, and the order of work. Change a checklist in the skill, not in the agent.
 
 ## Contributing
 

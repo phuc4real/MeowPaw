@@ -1,6 +1,6 @@
 ---
 name: leo-catchup
-description: Reconstructs project context and status in any language or stack (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) — identifies completed, in-progress, pending, and blocked work, verifies it against the actual code, decides whether developer action is required, and recommends next steps plus an exact resume point. Use when the user asks Leo to catch up, resume a project, summarize where things stand, or report project progress. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments. Reports only; does not edit files.
+description: Rebuilds a project's status from the real code, showing what is done, in progress, pending, or blocked, what the developer must decide, and where to resume. Use when the user asks Leo to catch up, resume a project, summarize where things stand, or report progress. Cannot see the conversation, so pass the user's request verbatim plus any area to focus on. Report only.
 argument-hint: "[area to focus on]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit
@@ -27,7 +27,7 @@ Help the developer understand the project in 1–2 minutes and know exactly what
 6. What should happen next?
 
 ## Step 0 — Detect the Stack
-Identify languages, frameworks, build system, and test/CI setup from project files (`*.csproj`/`*.sln`, `package.json`, `pyproject.toml`/`requirements.txt`, `Cargo.toml`, `CMakeLists.txt`/`Makefile`/`*.vcxproj`, `.github/workflows`, etc.). This determines where to look for evidence and how to verify it.
+Identify languages, frameworks, build system, and test/CI setup from project files (`*.csproj`/`*.sln`/`*.slnx`, `package.json`, `pyproject.toml`/`requirements.txt`, `Cargo.toml`, `CMakeLists.txt`/`Makefile`/`*.vcxproj`, `.github/workflows`, etc.). This determines where to look for evidence and how to verify it.
 
 ## Sources to Inspect (reading order, not order of trust)
 - `README.md`, `HANDOFF.md`, `PROJECT_STATE.md`, `CLAUDE.md`
@@ -49,7 +49,7 @@ Identify languages, frameworks, build system, and test/CI setup from project fil
 ## Stack Hints (verification evidence)
 | Stack | Stubs / incomplete markers | Test & build check (see conditions below) | CI / config to read |
 |---|---|---|---|
-| C# / .NET | `throw new NotImplementedException()`, `#warning`, skipped tests (`[Fact(Skip=…)]`, `[Ignore]`) | `dotnet build --no-restore`, `dotnet test --no-build --list-tests` | `*.sln`, `Directory.Build.props`, GitHub Actions / Azure Pipelines |
+| C# / .NET | `throw new NotImplementedException()`, `#warning`, skipped tests (`[Fact(Skip=…)]`, `[Ignore]`) | `dotnet build --no-restore`, `dotnet test --no-build --list-tests` | `*.sln`/`*.slnx`, `Directory.Build.props`, GitHub Actions / Azure Pipelines |
 | JS / TS | `throw new Error("not implemented")`, `it.skip`/`test.todo`, `@ts-ignore` clusters | `npx --no-install tsc --noEmit` (if the root `tsconfig.json` only lists `references`, run it with `-p` on each one; the root alone checks nothing and still exits 0), `npm test` / `vitest run` | `package.json` scripts, `tsconfig.json`, workflows |
 | Python | `raise NotImplementedError`, `pass` bodies, `@pytest.mark.skip`/`xfail` | `pytest --collect-only`, `pytest -q` | `pyproject.toml`, `tox.ini`/`noxfile.py`, workflows |
 | Rust | `todo!()`, `unimplemented!()`, `#[ignore]` tests, `#[allow(dead_code)]` | `cargo check --frozen`, `cargo test --frozen --no-run` | `Cargo.toml` features/workspace, workflows |

@@ -1,6 +1,6 @@
 ---
 name: shiro-plan
-description: Audits software architecture, implementation plans, and system designs for projects in any language or framework (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) to uncover edge cases, concurrency risks, data integrity issues, and breaking changes before coding. Use when the user asks Shiro to review a plan, validate architecture, or check edge cases. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments, plus the full plan text, the path to the plan file, or the module to audit. Reports only; does not edit files.
+description: Audits implementation plans, architecture, and system designs against the real code for edge cases, race conditions, data-integrity gaps, and breaking changes. Use when the user asks Shiro to review a plan, validate architecture, or check edge cases. Cannot see the conversation, so pass the user's request verbatim plus the full plan text, the path to the plan file, or the module to audit. Report only.
 argument-hint: "[plan text | path to plan | module]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit
@@ -30,7 +30,7 @@ Identify the language, framework, datastore(s), and deployment model (single ins
 ## Stack Hints
 | Stack | Locking / concurrency | Transactions | Optimistic concurrency |
 |---|---|---|---|
-| C# / .NET | `SemaphoreSlim` (single process), distributed lock (Redis/DB) | `IDbContextTransaction`, `TransactionScope` | EF Core `RowVersion` / concurrency token |
+| C# / .NET | `SemaphoreSlim` (single process), distributed lock (Redis/DB) | `IDbContextTransaction`, `TransactionScope` (with `TransactionScopeAsyncFlowOption.Enabled` in async code) | EF Core `RowVersion` / concurrency token |
 | JS / TS (Node) | No shared memory across instances — use DB locks, or Redis locks (Redlock) backed by a DB constraint | Prisma `$transaction`, TypeORM/Knex transactions | Version column + conditional update |
 | Python | `asyncio.Lock`/`threading.Lock` (single process only), row locks (Django `select_for_update`, SQLAlchemy `with_for_update`), Redis locks | Django `transaction.atomic`, SQLAlchemy session transactions | Version column + conditional `UPDATE` (check the affected row count), SQLAlchemy `version_id_col` |
 | Rust | `tokio::sync::Mutex`/`Semaphore` (single process), Redis/DB locks | `sqlx::Transaction` (rolls back on drop unless committed), Diesel `transaction` | Version column + `UPDATE … WHERE version = $n`, check `rows_affected` |

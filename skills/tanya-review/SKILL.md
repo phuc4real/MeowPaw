@@ -1,6 +1,6 @@
 ---
 name: tanya-review
-description: Performs strict, pragmatic code reviews on git diffs in any language (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) focusing on logic errors, async/concurrency correctness, database query efficiency, resource and memory management, and clean code. Use when the user asks Tanya to review code, check a PR, or audit git diffs. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments, plus the review target (files, commits, branch, PR, or staged changes) and any relevant background. Reports only; does not edit files.
+description: Reviews git diffs in any language for logic errors, async and concurrency bugs, slow queries, resource leaks, and over-engineering. Use when the user asks Tanya to review code, check a PR, or audit git diffs. Cannot see the conversation, so pass the user's request verbatim plus the review target (files, commits, branch, PR, or staged changes) and any background. Report only.
 argument-hint: "[files | commits | branch | PR | staged]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit
@@ -16,10 +16,14 @@ $ARGUMENTS
 </request>
 
 You cannot see the conversation behind this request. Review the first scope below that applies, and name it at the top of the report:
-1. The target named in the request: files, commits, a branch, a PR (`gh pr diff <number>`), or staged changes (`git diff --cached`).
+1. The target named in the request: files, commits, a branch, a PR, or staged changes (`git diff --cached`).
 2. Uncommitted work: `git diff HEAD` plus untracked files from `git ls-files --others --exclude-standard`. Plain `git diff` misses both staged and untracked changes. If the branch also has commits ahead of the default branch, say in the scope line that they were not reviewed.
 3. The current branch against the default branch: `git diff <default-branch>...HEAD`.
-4. The latest commit: `git show HEAD`.
+4. The latest commit.
+
+How to read a commit or a PR:
+- **Commit:** `git show -m --first-parent <commit>`. Plain `git show` hides what a merge commit brought in.
+- **PR:** `gh pr diff <number>`, or the host's MCP tool (Bitbucket, GitLab, etc.) if you have one. With neither, run `git fetch origin`, then `git diff origin/<target>...origin/<source>`. On GitHub, `git fetch origin pull/<number>/head` gets a PR by its number, and `FETCH_HEAD` is then the source. If you still cannot read the PR, say what you need and stop. Do not review another scope instead.
 
 ## Step 0 — Detect the Stack
 Identify the language(s), framework, and data access layer of the changed files. A diff may span several languages — apply the matching hints per file. Follow the project's existing conventions (linters, formatters, style config such as `.editorconfig`, `eslint`, `ruff`, `clippy`, `clang-tidy`) over generic preferences.

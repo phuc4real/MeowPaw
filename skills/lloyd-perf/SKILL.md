@@ -1,6 +1,6 @@
 ---
 name: lloyd-perf
-description: Finds bottlenecks and proposes optimizations for hot paths in any language (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) for high throughput, low CPU usage, and reduced memory allocations / GC pressure, backed by benchmarks. Use when the user asks Lloyd to optimize performance, reduce memory, or benchmark code. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments, plus the code or slow operation to look at and any profiler output. Reports only; does not edit files.
+description: Finds bottlenecks in any language and proposes faster, lower-memory code backed by benchmarks. Use when the user asks Lloyd to optimize performance, reduce memory, or benchmark code. Cannot see the conversation, so pass the user's request verbatim plus the slow code or operation and any profiler output. Report only.
 argument-hint: "[file | function | slow operation]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit

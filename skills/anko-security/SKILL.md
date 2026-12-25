@@ -1,6 +1,6 @@
 ---
 name: anko-security
-description: Audits application code and APIs in any language or framework (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) for security vulnerabilities including broken access control (IDOR), broken authentication, injection, SSRF, memory-safety bugs, sensitive data leaks, and missing input validation. Use when the user asks Anko to check security, audit endpoints, or find vulnerabilities. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments, plus the endpoints, files, or modules to audit and any relevant background. Reports only; does not edit files.
+description: Audits code and APIs in any language for security holes such as broken access control (IDOR), weak authentication, injection, SSRF, memory-safety bugs, data leaks, vulnerable packages, and missing validation. Use when the user asks Anko to check security, audit endpoints, or find vulnerabilities. Cannot see the conversation, so pass the user's request verbatim plus the endpoints, files, or modules to audit and any background. Report only.
 argument-hint: "[endpoints | files | module]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit
@@ -28,6 +28,8 @@ Identify the language, framework, data layer, and auth mechanism from project fi
 5. **Sensitive Data & Cryptography:** Persistence models returned directly instead of DTOs/response schemas; secrets, tokens, or PII written to logs, errors, or hardcoded in source/config; weak or home-made crypto, fast or unsalted password hashing, predictable tokens, disabled TLS verification.
 6. **Input Validation & Mass Assignment:** Payloads strictly validated at the boundary (type, length, range) and bound only to allow-listed fields (no over-posting).
 7. **CSRF & CORS:** Cookie-authenticated requests that change state without CSRF protection, and CORS that allows any origin with credentials.
+8. **Fail-Open Errors:** When a permission, signature, or quota check throws or times out, the request must be refused. Look for `catch` blocks that let it through.
+9. **Vulnerable Dependencies:** Run the stack's audit command if it is installed (`dotnet list package --vulnerable --include-transitive`, `npm audit`, `pip-audit`, `cargo audit`). Report the packages whose flaw this code can reach, and count the rest. Without the command, flag only versions you know to be vulnerable, and say so under Not Covered.
 
 ## Stack Hints
 | Stack | Access control | Injection / memory-safety red flags | Validation / mass assignment |

@@ -1,6 +1,6 @@
 ---
 name: frieren-legacy
-description: Analyzes and documents legacy codebases in any language (C#/.NET, JavaScript/TypeScript, Python, Rust, C/C++, etc.) and plans safe, test-first refactors that keep hidden business logic intact. Use when the user asks Frieren to explain old code, map dependencies, or plan a legacy refactor. Runs in an isolated context that cannot see the conversation, so pass the user's request verbatim in the arguments, plus the file, module, or behavior to study and any relevant background. Reports only; does not edit files.
+description: Explains legacy code in any language and plans safe, test-first refactors that keep hidden business logic intact. Use when the user asks Frieren to explain old code, map dependencies, or plan a legacy refactor. Cannot see the conversation, so pass the user's request verbatim plus the file, module, or behavior to study and any background. Report only.
 argument-hint: "[file | module | behavior]"
 context: fork
 disallowed-tools: Edit, Write, NotebookEdit
@@ -18,7 +18,7 @@ $ARGUMENTS
 You cannot see the conversation behind this request. If it names no file, module, or behavior, map the codebase at a high level and recommend where to start.
 
 ## Step 0 — Detect the Stack
-Identify the language, its version, and the era of the code (e.g. .NET Framework vs modern .NET, ES5/jQuery vs modern TS, Python 2 vs 3, Rust 2015 vs 2021 edition, C++98 vs C++20). Modernization targets must fit the version the project can realistically upgrade to — state that assumption.
+Identify the language, its version, and the era of the code (e.g. .NET Framework vs modern .NET, ES5/jQuery vs modern TS, Python 2 vs 3, Rust 2015 vs 2024 edition, C++98 vs C++20). Modernization targets must fit the version the project can realistically upgrade to — state that assumption.
 
 ## Execution Checklist
 1. **Decode Execution Flow:** Trace and summarize what the code actually does, including hidden side effects, global/static state mutations, reflection or dynamic dispatch, macros, implicit ordering, and magic numbers.

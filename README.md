@@ -1,8 +1,8 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project catch-up, and devil's-advocate questioning.
+A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project catch-up, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
 
-Every skill works with any language. All except `femme-stall` detect your stack first, then apply stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
+Every skill works with any language. All except `femme-stall` and `okarin` detect your stack first, then apply stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
 
 ## The Squad
 
@@ -17,8 +17,9 @@ Every skill works with any language. All except `femme-stall` detect your stack 
 | [`wakana-uiux`](skills/wakana-uiux/SKILL.md) | Wakana, the UI/UX designer and auditor | Works in three modes. **Design** returns a layout, every state, and an HTML mockup saved outside your project. **Review** judges a UI change or screenshot. **Audit** checks flows, consistency, and accessibility (WCAG 2.2 AA). Findings are grouped as `[BLOCKER]` / `[FRICTION]` / `[POLISH]`. | Fork |
 | [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
+| [`okarin`](skills/okarin/SKILL.md) | Okarin, the lab leader | Runs one task from request to checked result: picks a lane, calls the specialists it needs, writes the code, then has Tanya review it. See [The Okarin workflow](#the-okarin-workflow). | Main conversation (edits files) |
 
-> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you.
+> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you, and so does `okarin`, because it writes the code and has to see what you discussed.
 
 ## Agents
 
@@ -27,12 +28,28 @@ A skill gives you one report. An agent stays with you: it remembers earlier roun
 | Agent | Skills it loads | Use it to | Edits files |
 |---|---|---|---|
 | [`frieren`](agents/frieren.md) | `leo-catchup`, `frieren-legacy` | Explore a codebase over many questions. | No |
-| [`shiro`](agents/shiro.md) | `femme-stall`, `shiro-plan` | Take an idea to a plan that is ready to code. | No |
+| [`shiro`](agents/shiro.md) | `femme-stall`, `shiro-plan` | Take an idea to a plan that is ready to code. | Only the plan file, when you ask |
 | [`wakana`](agents/wakana.md) | `wakana-uiux` | Refine a design round by round, then apply it. | When you say so |
-| [`tanya`](agents/tanya.md) | `tanya-review`, `anko-security`, `lloyd-perf`, `wakana-uiux` | Get one merge verdict on a change, then a re-check after the fixes. | No |
+| [`tanya`](agents/tanya.md) | `tanya-review`, `anko-security`, `lloyd-perf`, and `wakana-uiux` for UI changes | Get one merge verdict on a change, then a re-check after the fixes. | No |
 | [`klaus`](agents/klaus.md) | `klaus-hotfix`, `lloyd-perf` | Work through an incident until the service has recovered. | When you say so |
 
-> The `skills` field in an agent file works only when Claude starts the agent for you. In a `claude --agent` session, the agent reads the skill files itself, so Claude Code may ask for permission to read them.
+> The `skills` field in an agent file works only when Claude starts the agent for you. In a `claude --agent` session, the agent reads the skill files itself, so Claude Code may ask for permission to read them. `tanya` always reads `wakana-uiux` this way, and only when the change has a UI.
+
+## The Okarin workflow
+
+`/okarin <task>` picks one lane:
+
+| You want | Steps |
+|---|---|
+| An answer | Reads the code, with Frieren or Leo if needed. Changes nothing. |
+| A bug fixed | Reproduce, find the cause, failing test, fix, reproduce again. Klaus goes first if production is down. |
+| A feature | Femme if the goal is unclear, a short plan, Shiro if the plan is risky, Wakana for new screens, then build and use it. |
+| A refactor | Frieren for old code, lock the behavior with tests, then small steps. |
+| Something faster | Lloyd measures, one change, measure again. |
+
+A change that is not small then goes to the [`tanya`](agents/tanya.md) agent, because whoever wrote the code should not be the one to approve it. Blockers get fixed and re-checked at most twice before Okarin asks you. It commits only if you or your `CLAUDE.md` say to, and never pushes or deploys unless you ask.
+
+Okarin works best with every skill and the `tanya` agent installed. If one is missing, it says so in the report. Each specialist is a separate run, so a task costs more than doing it without the workflow.
 
 ## Installation
 
@@ -79,6 +96,7 @@ Wakana, review the checkout screen in screenshots/checkout.png.
 Wakana, audit the settings pages for accessibility.
 Leo, catch me up on this project — where did we leave off?
 Femme, poke holes in my idea to rewrite the backend in Rust.
+Okarin, the order list skips the last page. Find out why and fix it.
 ```
 
 Start a whole session as an agent from your terminal, or hand it one task from a normal session:
@@ -100,6 +118,7 @@ claude --agent wakana
 | `lloyd-perf` | Explains how to profile the project to find the hot path. |
 | `klaus-hotfix` | Lists the data it needs, such as a stack trace or logs. |
 | `shiro-plan` | Stops and asks for a plan, design, or module. |
+| `okarin` | Uses what you last asked for in the conversation, or asks for a task. |
 
 ### How findings are verified
 
@@ -130,7 +149,7 @@ Each skill is a single `SKILL.md` file with:
 7. **Rules:** limits such as report-only.
 8. **Output Format:** the shape of the report.
 
-`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow.
+`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow.
 
 An agent file in `agents/` holds only what differs from the skills: which ones to load, how to adapt them to a conversation, and the order of work. Change a checklist in the skill, not in the agent.
 

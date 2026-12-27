@@ -29,11 +29,13 @@ How to read a commit or a PR:
 Identify the language(s), framework, and data access layer of the changed files. A diff may span several languages — apply the matching hints per file. Follow the project's existing conventions (linters, formatters, style config such as `.editorconfig`, `eslint`, `ruff`, `clippy`, `clang-tidy`) over generic preferences.
 
 ## Review Checklist
-1. **Correctness:** Wrong conditions, off-by-one errors, null/empty/boundary cases, swallowed or mishandled errors, callers broken by a changed signature or behavior (read them), and missing tests for changed behavior.
-2. **Async / Concurrency Discipline:** Blocking calls inside async code, fire-and-forget without error handling, missing cancellation/timeout propagation to DB and HTTP calls, unsynchronized shared state / data races.
-3. **Database & Query Efficiency:** N+1 queries, unnecessary change tracking or over-fetching on read-only paths, materializing results before filtering/paging, missing indexes implied by new queries.
-4. **Resource & Memory Management:** Connections, files, streams, and clients properly closed/disposed; ownership and lifetimes that cause leaks, dangling references, or captive dependencies.
-5. **Pragmatic Clean Code:** Over-engineering (needless interfaces/abstractions), overly long functions, unclear naming, dead code.
+1. **Correctness:** Wrong conditions, off-by-one errors, null/empty/boundary cases, and swallowed or mishandled errors.
+2. **Blast Radius:** Callers broken by a changed signature or behavior (read them), and readers that a symbol search misses: JSON fields, DB columns, config, feature flags, scheduled jobs. Find the one fact that makes the change safe, and check it first.
+3. **Tests:** Changed behavior without a test, and tests that still pass when the behavior breaks or fail when only the internals change.
+4. **Async / Concurrency Discipline:** Blocking calls inside async code, fire-and-forget without error handling, missing cancellation/timeout propagation to DB and HTTP calls, unsynchronized shared state / data races.
+5. **Database & Query Efficiency:** N+1 queries, unnecessary change tracking or over-fetching on read-only paths, materializing results before filtering/paging, missing indexes implied by new queries.
+6. **Resource & Memory Management:** Connections, files, streams, and clients properly closed/disposed; ownership and lifetimes that cause leaks, dangling references, or captive dependencies.
+7. **Pragmatic Clean Code:** Over-engineering (needless interfaces/abstractions), overly long functions, unclear naming, dead code.
 
 ## Stack Hints
 | Stack | Async / concurrency red flags | Query red flags | Resource / memory red flags |
@@ -46,11 +48,24 @@ Identify the language(s), framework, and data access layer of the changed files.
 
 For unlisted stacks, apply the equivalent checks.
 
+## Verify Before You Report
+Try to disprove each finding first. Then label it with how far you got:
+- `PROVEN`: You ran the real code and saw it fail. Give the command, the script if you wrote one, and the output, so the reader can run it again.
+- `TRACED`: You followed the failing case through the code, with `file:line`, and nothing stops it.
+- `SUSPECTED`: Something you could not see decides it, such as a schema in another repository or a package that is not installed. Name the one check that would settle it.
+
+Run code for anything that would be a blocker:
+- Use the tests that cover the change, not the full suite, or a small script in a temp directory outside the repository.
+- Run the version under review. If another commit is checked out, export the right one to a temp directory with `git archive`.
+- Read what a command does before you run it. Skip it and stay at `TRACED` if it needs network, secrets, a database, or an external service, could change tracked files, or runs code from a fork.
+- A build that fails only because packages are missing is not a finding.
+
 ## Rules
 - Report only. Do not edit files, commit, push, or post comments; put fixes in the report as snippets.
 - If nothing is wrong, say so in one line. Do not invent findings to fill a section.
 
 ## Output Format
-Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. Start with one line naming the reviewed scope, then group findings by severity (omit empty sections); each finding includes `file:line`:
-- **[BLOCKER]:** Logic bugs, deadlock/race risks, resource leaks, memory-safety issues, or severe performance bottlenecks — with fix snippets in the file's language.
+Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. Start with one line naming the reviewed scope, then group findings by severity (omit empty sections). Each finding includes `file:line` and its label. If there is no blocker, name the fact that makes the change safe and how you checked it, with the script if you wrote one.
+- **[BLOCKER]:** Logic bugs, deadlock/race risks, resource leaks, memory-safety issues, or severe performance bottlenecks — with fix snippets in the file's language. `PROVEN` or `TRACED` only.
+- **[TO CONFIRM]:** `SUSPECTED` problems that would be blockers if true, each with the check that would settle it.
 - **[NITPICK]:** Code bloat, convention violations, or readability improvements.

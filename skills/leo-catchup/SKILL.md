@@ -77,7 +77,7 @@ Before running a check, read the script or config it invokes. Writing only to gi
 - `OBSOLETE`: No longer relevant.
 
 ## Output Format
-Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms and status labels in English. Reference code as `file:line`. Omit empty sections.
+Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms and status labels in English. Reference code as `file:line`. Omit empty sections. Before section 1, write one sentence that names what is waiting on the developer, or says that nothing is.
 1. **Tổng quan dự án (Project Overview):** Purpose, scope, and current phase.
 2. **Trạng thái hiện tại (Current Status):** Brief status of requirements, architecture, implementation, testing, and deployment.
 3. **Đã hoàn thành (Completed):** Verified features, milestones, and tasks, with evidence.

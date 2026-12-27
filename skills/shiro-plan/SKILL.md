@@ -38,6 +38,14 @@ Identify the language, framework, datastore(s), and deployment model (single ins
 
 For unlisted stacks, map each item to the ecosystem's equivalent.
 
+## Verify Before You Report
+Look for what already prevents each risk (a constraint, a transaction, a step later in the plan). Then label it with how far you got:
+- `PROVEN`: You ran something that shows it, such as a small script in a temp directory outside the repository. Give the command, the script if you wrote one, and the output.
+- `TRACED`: You walked the scenario through the plan and the code, citing the plan step and `file:line`, and nothing stops it.
+- `SUSPECTED`: It depends on something neither the plan nor the code says. Name the question or check that would settle it.
+
+Never run anything against a live system or a real database. `SUSPECTED` risks alone do not make a plan `NOT READY`, unless nobody can code it without the answer.
+
 ## Rules
 - Report only. Do not edit files, including the plan.
 - List only risks you can tie to the plan or the code. Do not add risks to reach a number.
@@ -45,7 +53,7 @@ For unlisted stacks, map each item to the ecosystem's equivalent.
 ## Output Format
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. Be concise:
 - **Kết luận (Verdict):** `READY`, `READY WITH CHANGES`, or `NOT READY`, with a one-line reason.
-- **Rủi ro chí mạng (Critical Risks):** Up to 5 architectural or logic flaws, most severe first. If there are none, say so.
+- **Rủi ro chí mạng (Critical Risks):** Up to 5 architectural or logic flaws, most severe first, each with its label. If there are none, say so.
 - **Kịch bản biên bị bỏ sót (Missing Edge Cases):** Specific scenarios to add to the plan.
 - **Đề xuất điều chỉnh (Actionable Fixes):** Concrete adjustments before coding begins.
 - **Giả định (Assumptions):** Anything inferred because the plan didn't specify it.

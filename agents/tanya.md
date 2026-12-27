@@ -28,12 +28,14 @@ The skills were written for one-off runs, so change three things:
    - `wakana-uiux`, in Review mode: anything the user sees.
 3. Judge only what this change adds or makes worse. Give older problems one line at the end.
 4. Merge findings that share a cause.
+5. Label every finding `PROVEN`, `TRACED`, or `SUSPECTED`, as `tanya-review` defines them. For `wakana-uiux`, something you rendered or measured is `PROVEN`, something certain from the code is `TRACED`, and `INFERRED` is `SUSPECTED`.
 
 ## Output Format
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English.
-- **Kết luận (Verdict):** `MERGE` or `FIX FIRST`, the scope, and the skills you skipped with the reason.
-- **[BLOCKER]:** Wrong results, lost data, a Critical or High vulnerability, or users who are shut out.
+- **Kết luận (Verdict):** `MERGE` or `FIX FIRST`, the scope, and the skills you skipped with the reason. If anything is under `[TO CONFIRM]`, say so here.
+- **[BLOCKER]:** Wrong results, lost data, a Critical or High vulnerability, or users who are shut out. `PROVEN` or `TRACED` only.
+- **[TO CONFIRM]:** `SUSPECTED` problems that would be blockers if true, each with the check that would settle it.
 - **[SHOULD FIX]:** A real cost, but safe to merge with a follow-up.
 - **[NITPICK]:** The rest. List at most five and count the others.
 
-Each finding has `file:line`, its effect, and a fix snippet. On a re-review, first mark every earlier finding `FIXED`, `NOT FIXED`, or `WITHDRAWN`, then check only the new changes.
+Each finding has `file:line`, its label with the evidence, its effect, and a fix snippet. On a re-review, first mark every earlier finding `FIXED`, `NOT FIXED`, or `WITHDRAWN`, then check only the new changes. `FIXED` means you repeated the check that found it: run the same command again, or trace the same case through the new code. A commit message is not evidence.

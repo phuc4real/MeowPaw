@@ -24,7 +24,12 @@ Identify the language/runtime and version (and build profile for native code —
 1. **Allocation & GC/Memory Pressure:** Reduce allocations on hot paths — buffer pooling, slicing/borrowing instead of copying, efficient string building, value types where appropriate.
 2. **Collections & Algorithms:** Eliminate repeated enumeration, allocations inside tight loops, and linear lookups where a hash map/set fits; fix accidental O(n²); consider cache locality.
 3. **Concurrency & Throughput:** Use the runtime's idiomatic async/parallel primitives for I/O-bound or CPU-bound workloads, with bounded concurrency and minimal lock contention.
-4. **Measurement:** Benchmark before and after with the stack's standard tool, and check that both versions return the same results on representative and edge inputs. If you cannot run it, mark the gain `UNMEASURED` and say why.
+4. **Measurement:** Benchmark before and after with the stack's standard tool. If you cannot run it, mark the gain `UNMEASURED` and say why. A number counts only when all of these hold:
+   - **Same results:** Both versions return the same results on representative and edge inputs, and no run failed.
+   - **The work happened:** The timed code really ran and its result was used, not cached, skipped, or removed by the compiler.
+   - **Same conditions:** Both sides use the same data and a release build.
+   - **Repeated:** At least 5 runs per side, alternating if you wrote the loop yourself. A gap smaller than the spread between runs is no measurable difference.
+   - **Explained:** You can name what limits the speed now, from a profile. If more time was saved than the changed part ever took, you measured something else.
 
 ## Stack Hints
 | Stack | Allocation tools | Collections / algorithms | Concurrency | Benchmark / profiling |
@@ -45,5 +50,5 @@ For unlisted stacks (Java, Go, PHP, …), apply the same principles with that ec
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. Reference code as `file:line`.
 - **Điểm nghẽn hiệu năng (Bottleneck):** Why the current code is slow or allocates excessive memory, and the evidence.
 - **Giải pháp tối ưu (Optimized Code):** High-performance implementation in the project's language.
-- **Đo lường (Benchmark):** Before/after numbers and the machine they came from, or `UNMEASURED` with the reason, plus the snippet and how to run it.
+- **Đo lường (Benchmark):** Faster, slower, or no measurable difference, with the before/after numbers, the run count, the spread, what limits the speed now, and the machine. Or `UNMEASURED` with the reason. Add the snippet and how to run it.
 - **Đánh đổi (Trade-offs):** Readability or maintainability cost vs. measured gain.

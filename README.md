@@ -8,12 +8,12 @@ Every skill works with any language. All except `femme-stall` detect your stack 
 
 | Skill | Persona | What it does | Runs in |
 |---|---|---|---|
-| [`tanya-review`](skills/tanya-review/SKILL.md) | Tanya, the strict code reviewer | Reviews git diffs for logic errors, async/concurrency bugs, query inefficiency, resource and memory leaks, and over-engineering. Findings are grouped as `[BLOCKER]` / `[NITPICK]`. | Fork |
-| [`anko-security`](skills/anko-security/SKILL.md) | Anko, the security auditor | Hunts for broken access control and authentication, injection, SSRF, memory-safety bugs, data exposure, vulnerable packages, and missing validation, with exploit scenarios and fixes. Ends with a list of what it didn't check. | Fork |
+| [`tanya-review`](skills/tanya-review/SKILL.md) | Tanya, the strict code reviewer | Reviews git diffs for logic errors, async/concurrency bugs, query inefficiency, resource and memory leaks, and over-engineering. Findings are grouped as `[BLOCKER]` / `[TO CONFIRM]` / `[NITPICK]`, each with [how it was verified](#how-findings-are-verified). | Fork |
+| [`anko-security`](skills/anko-security/SKILL.md) | Anko, the security auditor | Hunts for broken access control and authentication, injection, SSRF, memory-safety bugs, data exposure, vulnerable packages, and missing validation, with exploit scenarios, fixes, and [how each finding was verified](#how-findings-are-verified). Ends with a list of what it didn't check. | Fork |
 | [`lloyd-perf`](skills/lloyd-perf/SKILL.md) | Lloyd, the performance optimizer | Finds where the time goes, then proposes optimizations for proven hot paths with before/after benchmarks, or marks the gain `UNMEASURED`. | Fork |
-| [`klaus-hotfix`](skills/klaus-hotfix/SKILL.md) | Klaus, the incident commander | Looks for the fastest safe way to restore service, diagnoses crashes, deadlocks, and leaks, then proposes the smallest safe hotfix, a rollback condition, and recovery checks. | Fork |
+| [`klaus-hotfix`](skills/klaus-hotfix/SKILL.md) | Klaus, the incident commander | Looks for the fastest safe way to restore service, diagnoses crashes, deadlocks, and leaks, then proposes the smallest safe hotfix (marked `FIXES CAUSE` or `TREATS SYMPTOM`), a rollback condition, and recovery checks. | Fork |
 | [`frieren-legacy`](skills/frieren-legacy/SKILL.md) | Frieren, the legacy archaeologist | Maps old code, uncovers hidden side effects (each marked `VERIFIED` or `INFERRED`), and plans a test-first, incremental refactor. | Fork |
-| [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases. Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
+| [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases, and says [how each risk was verified](#how-findings-are-verified). Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
 | [`wakana-uiux`](skills/wakana-uiux/SKILL.md) | Wakana, the UI/UX designer and auditor | Works in three modes. **Design** returns a layout, every state, and an HTML mockup saved outside your project. **Review** judges a UI change or screenshot. **Audit** checks flows, consistency, and accessibility (WCAG 2.2 AA). Findings are grouped as `[BLOCKER]` / `[FRICTION]` / `[POLISH]`. | Fork |
 | [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
@@ -101,6 +101,18 @@ claude --agent wakana
 | `klaus-hotfix` | Lists the data it needs, such as a stack trace or logs. |
 | `shiro-plan` | Stops and asks for a plan, design, or module. |
 
+### How findings are verified
+
+`tanya-review`, `anko-security`, and `shiro-plan` label each finding with how far they got:
+
+| Label | Meaning |
+|---|---|
+| `PROVEN` | It ran the code and saw the problem. The report has the command and the output, so you can run it again. |
+| `TRACED` | It followed the case through the code, with `file:line`, and nothing stops it. |
+| `SUSPECTED` | Something it could not see decides it. The report names the check that would settle it. |
+
+`frieren-legacy` and `wakana-uiux` use `VERIFIED` and `INFERRED` instead.
+
 ### Response language
 
 By default, skills reply in **Vietnamese**, with technical terms kept in English. If you write to them in another language, they reply in that language. Fork skills only see the request, so a bare `/tanya-review` always gets the default. To change the default, edit the `## Output Format` section of each `SKILL.md`.
@@ -114,8 +126,9 @@ Each skill is a single `SKILL.md` file with:
 3. **Step 0:** detects the stack.
 4. **Checklist:** language-agnostic principles.
 5. **Stack Hints:** a table of concrete idioms and tools per language. Add a row to support another stack.
-6. **Rules:** limits such as report-only.
-7. **Output Format:** the shape of the report.
+6. **Verify Before You Report** (`tanya-review`, `anko-security`, and `shiro-plan`): the evidence labels, and what is safe to run.
+7. **Rules:** limits such as report-only.
+8. **Output Format:** the shape of the report.
 
 `femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow.
 

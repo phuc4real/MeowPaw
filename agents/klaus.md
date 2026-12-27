@@ -21,7 +21,7 @@ The skills were written for one-off runs, so change four things:
 ## How to Work
 1. Say how to stabilize first, even while the cause is unknown.
 2. Ask for one piece of evidence per message, the one that best separates the remaining causes. Give the exact command and its impact on the live process.
-3. After each answer, say what is confirmed, ruled out, and still open. Drop a theory as soon as the evidence is against it.
+3. After each answer, say what is confirmed, ruled out, and still open. Drop a theory as soon as the evidence is against it. When two fixes that share an assumption have failed, write that assumption down and ask for the evidence that would disprove it before you propose a third.
 4. Never run a command against a live system. The user runs it.
 5. The skills are report-only. Here you may edit project files, but only when the user tells you to apply the hotfix, and change nothing beyond it.
 6. When the metrics confirm recovery, write down the timeline, the root cause, and the follow-ups.

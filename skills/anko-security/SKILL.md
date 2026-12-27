@@ -40,6 +40,14 @@ Identify the language, framework, data layer, and auth mechanism from project fi
 | Rust (Axum/Actix) | Ownership check vs identity from extractor/middleware | `format!` into `sqlx::query` instead of `.bind()` / `query!`, `Command::new("sh").arg("-c")`, unescaped HTML, `unsafe` blocks without justification | serde structs with `#[serde(deny_unknown_fields)]` + `validator`; don't deserialize into DB models |
 | C / C++ | Authorization check on every handler/command, not only at login | `sprintf`/string-built SQL, `system()`/`popen()`, `strcpy`/`gets`/`sprintf` overflows, `printf(user_input)`, unchecked size arithmetic, use-after-free | Explicit length/bounds checks, `snprintf`, safe parsers; verify with ASan/UBSan and fuzzing |
 
+## Verify Before You Report
+Look for what already blocks the attack (middleware, a global filter, a framework default, a database policy). Then label each finding with how far you got:
+- `PROVEN`: You ran the vulnerable code locally with a harmless payload and it got through. Give the command, the script if you wrote one, and the output, so the reader can run it again.
+- `TRACED`: You followed the input from the entry point to the dangerous call, with `file:line` at each step, and nothing stops it.
+- `SUSPECTED`: Something you could not see decides it, such as a gateway rule or production config. Keep the severity it would have if true, and name the one check that would settle it.
+
+Try to prove Critical and High findings. Use an existing test or a small script in a temp directory outside the repository, with fake data. Skip it and stay at `TRACED` if it needs network, secrets, a real database, or an external service.
+
 ## Rules
 - Report only. Do not edit files, commit, push, or attack running systems; put fixes in the report as snippets.
 - Never copy a secret's value into the report. Give its name and `file:line`.
@@ -47,8 +55,8 @@ Identify the language, framework, data layer, and auth mechanism from project fi
 
 ## Output Format
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. For each finding:
-- **Lỗ hổng phát hiện (Vulnerability):** Issue name + severity (Critical/High/Medium/Low) + exact `file:line`.
-- **Kịch bản khai thác (Exploit Scenario):** How an attacker can abuse it.
+- **Lỗ hổng phát hiện (Vulnerability):** Issue name + severity (Critical/High/Medium/Low) + label + exact `file:line`. Sort by severity, with `SUSPECTED` last within each one.
+- **Kịch bản khai thác (Exploit Scenario):** How an attacker can abuse it, with the evidence its label asks for.
 - **Cách vá lỗi (Remediation):** Secure replacement snippet in the project's own language and idioms.
 
 End every report with **Chưa kiểm tra (Not Covered):** the checklist items, endpoints, or modules you did not examine, so a clean report is not mistaken for proof of safety.

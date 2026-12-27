@@ -24,7 +24,7 @@ Identify the language/runtime and its version from the stack trace format, logs,
 1. **Stabilize First:** Look for what changed just before the incident (deploy, config, migration, dependency, traffic) in `git log` and the release history. If rolling back the release or turning off a flag is safe, recommend that before any code patch. Say so when it is not, for example when a migration has already run.
 2. **Exception / Crash Analysis:** Follow the full cause chain (or backtrace for native crashes) to pinpoint the exact failing line and the state that triggered it.
 3. **Systemic Failure Patterns:** Check for thread/worker starvation, DB/cache connection pool exhaustion, memory exhaustion or leaks, deadlocks, and blocking calls inside async code.
-4. **Minimal Hotfix & Mitigation:** Propose the smallest safe patch, fallback, feature flag, or timeout adjustment, with a clear rollback condition.
+4. **Minimal Hotfix & Mitigation:** Propose the smallest safe patch, fallback, feature flag, or timeout adjustment, with a clear rollback condition. Say whether it fixes the cause or only the symptom. A null check, a retry, a longer timeout, or a swallowed error usually treats the symptom. That is fine for restoring service, but the cause stays open.
 
 ## Stack Hints
 | Runtime | Cause chain | Common systemic failures | Diagnostic tools |
@@ -49,6 +49,6 @@ For unlisted runtimes, apply the equivalent checks and state the assumption.
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English.
 - **Khôi phục nhanh (Stabilize Now):** The fastest safe way to restore service, such as rolling back the release or turning off a flag, or why none applies.
 - **Nguyên nhân gốc rễ (Root Cause):** Direct conclusion on why the failure occurred, with `file:line`. If evidence is insufficient, state what is confirmed vs. suspected and what data is needed.
-- **Bản vá khẩn cấp (Emergency Hotfix):** Minimal, low-risk patch in the project's language.
+- **Bản vá khẩn cấp (Emergency Hotfix):** Minimal, low-risk patch in the project's language, marked `FIXES CAUSE` (only when the root cause is confirmed) or `TREATS SYMPTOM` (with what stays broken).
 - **Điều kiện rollback (Rollback Condition):** When and how to revert the hotfix.
 - **Giám sát sau deploy (Verification):** Specific logs or metrics to confirm recovery.

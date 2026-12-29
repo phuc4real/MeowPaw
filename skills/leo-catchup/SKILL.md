@@ -63,6 +63,7 @@ Before running a check, read the script or config it invokes. Writing only to gi
 - Distinguish **verified facts**, **inferences**, and **unknowns**.
 - Do not invent progress or completion percentages.
 - A test count or "build is green" taken only from docs or commit messages is a claim, not a result: say where it came from, and if you did not run the check, put it first in Next Actions unless a blocker prevents running it. Listing or compiling tests proves they exist or build, not that they pass.
+- Never wait: no `sleep`, no polling, no `gh run watch`. Report something still running as `IN_PROGRESS`, with how long it has run and how long it usually takes. If it must be followed to the end, say so in Next Actions: the main session watches it in the background once it has this report.
 - Preserve uncommitted changes. Do not modify files (except git-ignored build/cache output from an allowed check), commit, push, merge, or run destructive actions.
 - Do not start implementation, even if asked; end with the resume point.
 - Keep the report concise and actionable.

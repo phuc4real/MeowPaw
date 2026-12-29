@@ -1,8 +1,8 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project catch-up, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
+A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project documentation, project catch-up, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
 
-Every skill works with any language. All except `femme-stall` and `okarin` detect your stack first, then apply stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
+Every skill works with any language. All except `femme-stall` and `okarin` have stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
 
 ## The Squad
 
@@ -16,10 +16,11 @@ Every skill works with any language. All except `femme-stall` and `okarin` detec
 | [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases, and says [how each risk was verified](#how-findings-are-verified). Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
 | [`wakana-uiux`](skills/wakana-uiux/SKILL.md) | Wakana, the UI/UX designer and auditor | Works in three modes. **Design** returns a layout, every state, and an HTML mockup saved outside your project. **Review** judges a UI change or screenshot. **Audit** checks flows, consistency, and accessibility (WCAG 2.2 AA). Findings are grouped as `[BLOCKER]` / `[FRICTION]` / `[POLISH]`. | Fork |
 | [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
+| [`ginko-document`](skills/ginko-document/SKILL.md) | Ginko, the keeper of documents | Works in four modes. **Audit** finds documents that are wrong, lost, or hard to read. **Organize** shows you a plan, then moves the files and updates every link to them. **Edit** checks a document against the code and fixes what is stale. **Write** adds a new document from facts in the code. See [the structure it uses](skills/ginko-document/SKILL.md#the-structure). | Main conversation (edits files) |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
 | [`okarin`](skills/okarin/SKILL.md) | Okarin, the lab leader | Runs one task from request to checked result: picks a lane, calls the specialists it needs, writes the code, then has Tanya review it. See [The Okarin workflow](#the-okarin-workflow). | Main conversation (edits files) |
 
-> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you, and so does `okarin`, because it writes the code and has to see what you discussed.
+> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you, and so does `okarin`, because it writes the code and has to see what you discussed. `ginko-document` runs there too, because it edits documents and waits for your answer before it moves or deletes one.
 
 ## Agents
 
@@ -74,6 +75,8 @@ Copy-Item -Recurse -Force MeowPaw\skills\* "$HOME\.claude\skills\"
 Copy-Item -Force MeowPaw\agents\*.md "$HOME\.claude\agents\"
 ```
 
+`ginko-document` has a script that needs Python 3.8 or later and no packages. Without Python it does the same work with `git grep`, only slower.
+
 Claude Code picks up new and changed skills and agents within the current session. If a skill doesn't appear, run `/reload-skills`. If an agent doesn't appear, restart Claude Code.
 
 To update, run `git pull` in the `MeowPaw` folder, then run the copy command again. If you symlink the skill folders instead of copying them, `git pull` is enough.
@@ -95,6 +98,9 @@ Wakana, design the empty and error states for the orders page.
 Wakana, review the checkout screen in screenshots/checkout.png.
 Wakana, audit the settings pages for accessibility.
 Leo, catch me up on this project — where did we leave off?
+Ginko, our docs are a mess. Put them in order.
+Ginko, version 0.4.0 is out. Update every document that is now wrong.
+/ginko-document write a guide for adding a new exporter
 Femme, poke holes in my idea to rewrite the backend in Rust.
 Okarin, the order list skips the last page. Find out why and fix it.
 ```
@@ -115,6 +121,7 @@ claude --agent wakana
 | `wakana-uiux` | Reviews the first of these that touches the UI: your uncommitted changes, the current branch, the latest commit. If none does, audits every screen. If you ask for a design without saying what of, stops and lists what it needs to know. |
 | `frieren-legacy` | Maps the codebase at a high level and suggests where to start. |
 | `leo-catchup` | Covers the whole project. |
+| `ginko-document` | Uses what you last asked for in the conversation. If there is nothing, audits every document and changes none. |
 | `lloyd-perf` | Explains how to profile the project to find the hot path. |
 | `klaus-hotfix` | Lists the data it needs, such as a stack trace or logs. |
 | `shiro-plan` | Stops and asks for a plan, design, or module. |
@@ -134,11 +141,11 @@ claude --agent wakana
 
 ### Response language
 
-By default, skills reply in **Vietnamese**, with technical terms kept in English. If you write to them in another language, they reply in that language. Fork skills only see the request, so a bare `/tanya-review` always gets the default. To change the default, edit the `## Output Format` section of each `SKILL.md`.
+By default, skills reply in **Vietnamese**, with technical terms kept in English. If you write to them in another language, they reply in that language. Fork skills only see the request, so a bare `/tanya-review` always gets the default. To change the default, edit the `## Output Format` section of each `SKILL.md`. This is about reports: `ginko-document` writes the documents themselves in the language your project already uses.
 
 ## Customizing
 
-Each skill is a single `SKILL.md` file with:
+Each skill is a single `SKILL.md` file, plus a script for `ginko-document`, with:
 
 1. **Frontmatter:** `name`, `description` (decides when Claude triggers the skill), and `argument-hint`. Fork skills also set `context: fork` and `disallowed-tools`, which blocks the file-editing tools.
 2. **Input:** the request (`$ARGUMENTS`) and what to do when it names no target.
@@ -149,7 +156,7 @@ Each skill is a single `SKILL.md` file with:
 7. **Rules:** limits such as report-only.
 8. **Output Format:** the shape of the report.
 
-`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow.
+`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow. `ginko-document` has one list of steps per mode and the structure that it sorts documents into. Change that structure to match your own habits.
 
 An agent file in `agents/` holds only what differs from the skills: which ones to load, how to adapt them to a conversation, and the order of work. Change a checklist in the skill, not in the agent.
 

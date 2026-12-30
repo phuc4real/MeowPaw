@@ -1,6 +1,6 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project documentation, project catch-up, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
+A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project documentation, project catch-up, learning from other people's projects, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
 
 Every skill works with any language. All except `femme-stall` and `okarin` have stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
 
@@ -16,6 +16,7 @@ Every skill works with any language. All except `femme-stall` and `okarin` have 
 | [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases, and says [how each risk was verified](#how-findings-are-verified). Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
 | [`wakana-uiux`](skills/wakana-uiux/SKILL.md) | Wakana, the UI/UX designer and auditor | Works in three modes. **Design** returns a layout, every state, and an HTML mockup saved outside your project. **Review** judges a UI change or screenshot. **Audit** checks flows, consistency, and accessibility (WCAG 2.2 AA). Review and Audit open with a verdict: `NOT READY`, `READY AFTER FIXES`, or `READY`. Findings are grouped as `[BLOCKER]` / `[FRICTION]` / `[POLISH]`. | Fork |
 | [`leo-catchup`](skills/leo-catchup/SKILL.md) | Leo, the project catch-up observer | Rebuilds project context and checks it against the real code: what's done, in progress, or blocked, what needs your attention, and the exact resume point. | Fork |
+| [`izaya-learner`](skills/izaya-learner/SKILL.md) | Izaya, the information broker | Studies an open-source repository or an article, reads the real source instead of trusting the README, and compares it with your project. Proposes at most 5 ideas in priority order, each with the files to change, the effort, the license limits, and a cheap way to try it, plus what not to copy. | Fork |
 | [`ginko-document`](skills/ginko-document/SKILL.md) | Ginko, the keeper of documents | Works in four modes. **Audit** finds documents that are wrong, lost, or hard to read. **Organize** shows you a plan, then moves the files and updates every link to them. **Edit** checks a document against the code and fixes what is stale. **Write** adds a new document from facts in the code. See [the structure it uses](skills/ginko-document/SKILL.md#the-structure). | Main conversation (edits files) |
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
 | [`okarin`](skills/okarin/SKILL.md) | Okarin, the lab leader | Runs one task from request to checked result: picks a lane, calls the specialists it needs, writes the code, then has Tanya review it. See [The Okarin workflow](#the-okarin-workflow). | Main conversation (edits files) |
@@ -98,6 +99,8 @@ Wakana, design the empty and error states for the orders page.
 Wakana, review the checkout screen in screenshots/checkout.png.
 Wakana, audit the settings pages for accessibility.
 Leo, catch me up on this project — where did we leave off?
+Izaya, study https://github.com/owner/repo and tell me what our search could learn from it.
+Izaya, read this post and see if any of it fits my project: https://example.com/post
 Ginko, our docs are a mess. Put them in order.
 Ginko, version 0.4.0 is out. Update every document that is now wrong.
 /ginko-document write a guide for adding a new exporter
@@ -122,6 +125,7 @@ claude --agent wakana
 | `frieren-legacy` | Maps the codebase at a high level and suggests where to start. |
 | `leo-catchup` | Covers the whole project. |
 | `ginko-document` | Uses what you last asked for in the conversation. If there is nothing, audits every document and changes none. |
+| `izaya-learner` | Stops and asks for a source or a topic. With a topic only, finds up to 3 sources and studies the best one or two. |
 | `lloyd-perf` | Explains how to profile the project to find the hot path. |
 | `klaus-hotfix` | Lists the data it needs, such as a stack trace or logs. |
 | `shiro-plan` | Stops and asks for a plan, design, or module. |
@@ -137,7 +141,7 @@ claude --agent wakana
 | `TRACED` | It followed the case through the code, with `file:line`, and nothing stops it. |
 | `SUSPECTED` | Something it could not see decides it. The report names the check that would settle it. |
 
-`frieren-legacy` and `wakana-uiux` use `VERIFIED` and `INFERRED` instead.
+`frieren-legacy` and `wakana-uiux` use `VERIFIED` and `INFERRED` instead. `izaya-learner` adds `CLAIMED`, for what only a README or an article says.
 
 ### Response language
 
@@ -156,7 +160,7 @@ Each skill is a single `SKILL.md` file, plus a script for `ginko-document`, with
 7. **Rules:** limits such as report-only.
 8. **Output Format:** the shape of the report.
 
-`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow. `ginko-document` has one list of steps per mode and the structure that it sorts documents into. Change that structure to match your own habits.
+`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow. `izaya-learner` learns your project first, then has one step to get the source safely, one to study it, and one to compare. `ginko-document` has one list of steps per mode and the structure that it sorts documents into. Change that structure to match your own habits.
 
 An agent file in `agents/` holds only what differs from the skills: which ones to load, how to adapt them to a conversation, and the order of work. Change a checklist in the skill, not in the agent.
 

@@ -1,6 +1,6 @@
 # MeowPaw 🐾
 
-A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, project documentation, project catch-up, learning from other people's projects, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
+A squad of persona-driven [Claude Code](https://code.claude.com/docs) skills, plus a few agents that combine them, for everyday engineering work: code review, security audits, performance tuning, incident hotfixes, legacy archaeology, plan audits, UI/UX design and audits, faster and leaner test suites, project documentation, project catch-up, learning from other people's projects, and devil's-advocate questioning. One more skill, `okarin`, runs a whole task and calls the others when they are needed.
 
 Every skill works with any language. All except `femme-stall` and `okarin` have stack-specific hints for **C#/.NET, JavaScript/TypeScript, Python, Rust, and C/C++**, and fall back to equivalent idioms for other languages. `wakana-uiux` groups its hints by UI framework instead (web, Blazor, XAML, Qt, egui/Slint, mobile, and terminal).
 
@@ -11,6 +11,7 @@ Every skill works with any language. All except `femme-stall` and `okarin` have 
 | [`tanya-review`](skills/tanya-review/SKILL.md) | Tanya, the strict code reviewer | Reviews git diffs for logic errors, async/concurrency bugs, query inefficiency, resource and memory leaks, over-engineering, changes that differ from what the commit or PR says, and broken rules from your `CLAUDE.md` or `AGENTS.md`. Findings are grouped as `[BLOCKER]` / `[TO CONFIRM]` / `[NITPICK]`, each with [how it was verified](#how-findings-are-verified). | Fork |
 | [`anko-security`](skills/anko-security/SKILL.md) | Anko, the security auditor | Hunts for broken access control and authentication, injection, unsafe deserialization, SSRF, memory-safety bugs, data exposure, vulnerable packages, and missing validation, with exploit scenarios, fixes, and [how each finding was verified](#how-findings-are-verified). Ends with a list of what it didn't check. | Fork |
 | [`lloyd-perf`](skills/lloyd-perf/SKILL.md) | Lloyd, the performance optimizer | Finds where the time goes, then proposes optimizations for proven hot paths with before/after benchmarks, or marks the gain `UNMEASURED`. | Fork |
+| [`levi-tests`](skills/levi-tests/SKILL.md) | Levi, the test suite cleaner | Measures where the time of a test suite goes, then works in three modes. **Audit** shows what is slow and what can go. **Speed** makes the same tests faster. **Trim** also merges and removes tests, but only those that an experiment shows to be useless or repeated, and only after you agree. See [how it decides](skills/levi-tests/SKILL.md#what-a-test-is-worth). | Main conversation (edits files) |
 | [`klaus-hotfix`](skills/klaus-hotfix/SKILL.md) | Klaus, the incident commander | Looks for the fastest safe way to restore service, diagnoses crashes, deadlocks, and leaks, then proposes the smallest safe hotfix (marked `FIXES CAUSE` or `TREATS SYMPTOM`), a rollback condition, and recovery checks. | Fork |
 | [`frieren-legacy`](skills/frieren-legacy/SKILL.md) | Frieren, the legacy archaeologist | Maps old code, uncovers hidden side effects (each marked `VERIFIED` or `INFERRED`), and plans a test-first, incremental refactor. | Fork |
 | [`shiro-plan`](skills/shiro-plan/SKILL.md) | Shiro, the plan auditor | Checks a plan against the real code, then audits it for race conditions, data-integrity gaps, breaking changes, and missed edge cases, and says [how each risk was verified](#how-findings-are-verified). Gives a verdict: `READY`, `READY WITH CHANGES`, or `NOT READY`. | Fork |
@@ -21,7 +22,7 @@ Every skill works with any language. All except `femme-stall` and `okarin` have 
 | [`femme-stall`](skills/femme-stall/SKILL.md) | Femme, the devil's advocate | Pushes back on plans, decisions, and ideas. Asks targeted questions to separate facts from assumptions, then recommends a clear direction. | Main conversation (interactive) |
 | [`okarin`](skills/okarin/SKILL.md) | Okarin, the lab leader | Runs one task from request to checked result: picks a lane, calls the specialists it needs, writes the code, then has Tanya review it. See [The Okarin workflow](#the-okarin-workflow). | Main conversation (edits files) |
 
-> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you, and so does `okarin`, because it writes the code and has to see what you discussed. `ginko-document` runs there too, because it edits documents and waits for your answer before it moves or deletes one.
+> **Fork** skills run in an isolated sub-agent context (`context: fork`) and return a report. They can't see your conversation, so put the stack trace, plan, screenshot path, or scope in the request itself. They are report-only: the file-editing tools are blocked, and their instructions forbid changing files through the shell. Ask Claude to apply the fixes you want from the report. `femme-stall` runs in the main conversation because it needs several rounds of questions and answers with you, and so does `okarin`, because it writes the code and has to see what you discussed. `ginko-document` and `levi-tests` run there too, because they edit files and wait for your answer before they move or delete something.
 
 ## Agents
 
@@ -101,7 +102,7 @@ Copy-Item -Recurse -Force MeowPaw\skills\* "$HOME\.claude\skills\"
 Copy-Item -Force MeowPaw\agents\*.md "$HOME\.claude\agents\"
 ```
 
-`ginko-document` has a script that needs Python 3.8 or later and no packages. Without Python it does the same work with `git grep`, only slower.
+`ginko-document` and `levi-tests` each have a script that needs Python 3.8 or later and no packages. Without Python, `ginko-document` does the same work with `git grep`, only slower, and `levi-tests` has to read the test results itself.
 
 Claude Code picks up new and changed skills and agents within the current session. If a skill doesn't appear, run `/reload-skills`. If an agent doesn't appear, restart Claude Code.
 
@@ -129,6 +130,8 @@ Izaya, read this post and see if any of it fits my project: https://example.com/
 Ginko, our docs are a mess. Put them in order.
 Ginko, version 0.4.0 is out. Update every document that is now wrong.
 /ginko-document write a guide for adding a new exporter
+Levi, the tests take ten minutes. Find out why.
+/levi-tests trim tests/Orders.Tests
 Femme, poke holes in my idea to rewrite the backend in Rust.
 Okarin, the order list skips the last page. Find out why and fix it.
 ```
@@ -152,6 +155,7 @@ claude --agent wakana
 | `ginko-document` | Uses what you last asked for in the conversation. If there is nothing, audits every document and changes none. |
 | `izaya-learner` | Stops and asks for a source or a topic. With a topic only, finds up to 3 sources and studies the best one or two. |
 | `lloyd-perf` | Explains how to profile the project to find the hot path. |
+| `levi-tests` | Uses what you last asked for in the conversation. If there is nothing, audits the whole suite and changes nothing. |
 | `klaus-hotfix` | Lists the data it needs, such as a stack trace or logs. |
 | `shiro-plan` | Stops and asks for a plan, design, or module. |
 | `okarin` | Uses what you last asked for in the conversation, or asks for a task. |
@@ -166,7 +170,7 @@ claude --agent wakana
 | `TRACED` | It followed the case through the code, with `file:line`, and nothing stops it. |
 | `SUSPECTED` | Something it could not see decides it. The report names the check that would settle it. |
 
-`frieren-legacy` and `wakana-uiux` use `VERIFIED` and `INFERRED` instead. `izaya-learner` adds `CLAIMED`, for what only a README or an article says.
+`frieren-legacy` and `wakana-uiux` use `VERIFIED` and `INFERRED` instead. `levi-tests` uses `PROVEN` and `TRACED` for why a test may go: it put in the fault and saw which tests fail, or the test cannot fail at all. `izaya-learner` adds `CLAIMED`, for what only a README or an article says.
 
 ### Response language
 
@@ -174,7 +178,7 @@ By default, skills reply in **Vietnamese**, with technical terms kept in English
 
 ## Customizing
 
-Each skill is a single `SKILL.md` file, plus a script for `ginko-document`, with:
+Each skill is a single `SKILL.md` file, plus a script for `ginko-document` and `levi-tests`, with:
 
 1. **Frontmatter:** `name`, `description` (decides when Claude triggers the skill), and `argument-hint`. Fork skills also set `context: fork` and `disallowed-tools`, which blocks the file-editing tools.
 2. **Input:** the request (`$ARGUMENTS`) and what to do when it names no target.
@@ -185,7 +189,7 @@ Each skill is a single `SKILL.md` file, plus a script for `ginko-document`, with
 7. **Rules:** limits such as report-only.
 8. **Output Format:** the shape of the report.
 
-`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow. `izaya-learner` learns your project first, then has one step to get the source safely, one to study it, and one to compare. `ginko-document` has one list of steps per mode and the structure that it sorts documents into. Change that structure to match your own habits.
+`femme-stall` runs in the main conversation and isn't tied to a stack, so it replaces items 2–5 with a question workflow. `okarin` has no checklist of its own: it holds only the lanes and the order of work. `wakana-uiux` adds a table of modes, a step that renders the real UI, and a design workflow. `izaya-learner` learns your project first, then has one step to get the source safely, one to study it, and one to compare. `ginko-document` has one list of steps per mode and the structure that it sorts documents into. Change that structure to match your own habits. `levi-tests` has seven steps that the modes share, and a table of what makes a test worth keeping.
 
 An agent file in `agents/` holds only what differs from the skills: which ones to load, how to adapt them to a conversation, and the order of work. Change a checklist in the skill, not in the agent.
 

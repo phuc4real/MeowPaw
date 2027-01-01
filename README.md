@@ -55,6 +55,31 @@ Okarin works best with every skill and the `tanya` agent installed. If one is mi
 
 ## Installation
 
+### Let Claude install it
+
+Click the copy button in the corner of this block, then paste the prompt into Claude Code:
+
+```text
+Install MeowPaw (Claude Code skills and agents) from https://github.com/phuc4real/MeowPaw.
+
+1. Ask me whether to install for all my projects or only this one.
+   - All projects: use $CLAUDE_CONFIG_DIR if it is set, otherwise ~/.claude.
+   - This project: use .claude in the project root.
+2. Clone the repository into a new temporary folder.
+3. Copy every folder in skills/ to <target>/skills/ and every .md file in
+   agents/ to <target>/agents/. Create those folders if they are missing.
+   If a skill or agent with the same name already exists and differs, show me
+   which ones and ask before replacing them. Leave everything else there alone.
+4. Check that each copied skill has its SKILL.md and each agent file is there,
+   then delete the temporary clone.
+5. List what you installed and where. Tell me to run /reload-skills if a skill
+   doesn't appear, or to restart Claude Code if an agent doesn't appear.
+```
+
+To update later, paste the same prompt again.
+
+### Install it yourself
+
 Copy the skills and agents you want into a Claude Code directory. An agent needs the skills it loads.
 
 - **Personal (all projects):** `~/.claude/skills/` and `~/.claude/agents/`
@@ -80,7 +105,7 @@ Copy-Item -Force MeowPaw\agents\*.md "$HOME\.claude\agents\"
 
 Claude Code picks up new and changed skills and agents within the current session. If a skill doesn't appear, run `/reload-skills`. If an agent doesn't appear, restart Claude Code.
 
-To update, run `git pull` in the `MeowPaw` folder, then run the copy command again. If you symlink the skill folders instead of copying them, `git pull` is enough.
+To update a manual install, run `git pull` in the `MeowPaw` folder, then run the copy command again. If you symlink the skill folders instead of copying them, `git pull` is enough.
 
 ## Usage
 

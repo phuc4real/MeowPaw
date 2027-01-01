@@ -20,10 +20,12 @@ You cannot see the conversation behind this request. If it names no target, audi
 ## Step 0 — Detect the Stack
 Identify the language, framework, data layer, and auth mechanism from project files (`*.csproj`, `package.json`, `pyproject.toml`, `requirements.txt`, `Cargo.toml`, `CMakeLists.txt`, `Makefile`, `*.vcxproj`, etc.). Apply the stack hints below; for unlisted stacks, map each checklist item to that ecosystem's equivalent and state the assumption.
 
+Then find how this project already protects itself (auth middleware, ownership filters, validators, encoders). Code that skips a protection its siblings use is your first suspect.
+
 ## Security Checklist
 1. **Broken Access Control:** Every endpoint and action must enforce authorization, including admin actions that take no resource ID. Any endpoint receiving a resource ID must also verify ownership/permission against the authenticated identity (IDOR) — not just "is logged in".
 2. **Authentication & Sessions:** Endpoints that skip authentication, tokens accepted without checking signature, expiry, issuer, or audience, and session cookies without `HttpOnly`/`Secure`/`SameSite`.
-3. **Injection & Memory Safety:** Untrusted input concatenated or interpolated into SQL/NoSQL queries, shell commands, templates, or HTML (XSS) instead of parameterized APIs or proper encoding. In native code, also buffer overflows, format-string bugs, integer overflows, and use-after-free.
+3. **Injection & Memory Safety:** Untrusted input concatenated or interpolated into SQL/NoSQL queries, shell commands, templates, or HTML (XSS) instead of parameterized APIs or proper encoding. Also unsafe deserialization of untrusted data (`pickle`, `BinaryFormatter`, Json.NET `TypeNameHandling`) and XML parsers that resolve external entities (XXE). In native code, also buffer overflows, format-string bugs, integer overflows, and use-after-free.
 4. **SSRF & Path Traversal:** User-controlled URLs that the server fetches, and user-controlled file names, paths, or archive entries.
 5. **Sensitive Data & Cryptography:** Persistence models returned directly instead of DTOs/response schemas; secrets, tokens, or PII written to logs, errors, or hardcoded in source/config; weak or home-made crypto, fast or unsalted password hashing, predictable tokens, disabled TLS verification.
 6. **Input Validation & Mass Assignment:** Payloads strictly validated at the boundary (type, length, range) and bound only to allow-listed fields (no over-posting).
@@ -47,6 +49,20 @@ Look for what already blocks the attack (middleware, a global filter, a framewor
 - `SUSPECTED`: Something you could not see decides it, such as a gateway rule or production config. Keep the severity it would have if true, and name the one check that would settle it.
 
 Try to prove Critical and High findings. Use an existing test or a small script in a temp directory outside the repository, with fake data. Skip it and stay at `TRACED` if it needs network, secrets, a real database, or an external service.
+
+Do not report these unless you can trace a real attack through them:
+- Missing permission checks in client-side code, when the server enforces them.
+- XSS in frameworks that escape by default (React, Angular), without a raw-HTML API.
+- Attacks that need control of environment variables, CLI flags, or a script that takes no untrusted input.
+- Code used only by tests, and missing hardening with no concrete exploit.
+
+A hard-to-guess ID (UUID) is not an access check. Still report the missing ownership check.
+
+## Severity
+- **Critical:** Remote code execution, authentication bypass, or mass data access, without special conditions.
+- **High:** Directly exploitable to reach another user's data or higher privileges.
+- **Medium:** Significant impact, but needs specific conditions.
+- **Low:** Limited impact, even when exploited.
 
 ## Rules
 - Report only. Do not edit files, commit, push, or attack running systems; put fixes in the report as snippets.

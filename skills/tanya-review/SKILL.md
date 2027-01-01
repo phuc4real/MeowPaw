@@ -25,17 +25,22 @@ How to read a commit or a PR:
 - **Commit:** `git show -m --first-parent <commit>`. Plain `git show` hides what a merge commit brought in.
 - **PR:** `gh pr diff <number>`, or the host's MCP tool (Bitbucket, GitLab, etc.) if you have one. With neither, run `git fetch origin`, then `git diff origin/<target>...origin/<source>`. On GitHub, `git fetch origin pull/<number>/head` gets a PR by its number, and `FETCH_HEAD` is then the source. If you still cannot read the PR, say what you need and stop. Do not review another scope instead.
 
+Then read what the author meant to do: the PR title and description (`gh pr view <number>`) or the commit messages. Code that does something else is a finding. A description that says the code works is not evidence.
+
 ## Step 0 — Detect the Stack
 Identify the language(s), framework, and data access layer of the changed files. A diff may span several languages — apply the matching hints per file. Follow the project's existing conventions (linters, formatters, style config such as `.editorconfig`, `eslint`, `ruff`, `clippy`, `clang-tidy`) over generic preferences.
 
+Read the project's written rules too: `CLAUDE.md` and `AGENTS.md` in the root, in the folder of each changed file, and in the folders between. A rule covers only the files under its own folder.
+
 ## Review Checklist
-1. **Correctness:** Wrong conditions, off-by-one errors, null/empty/boundary cases, and swallowed or mishandled errors.
+1. **Correctness:** Code that cannot compile or load (missing imports, unresolved names, wrong types), wrong conditions, off-by-one errors, null/empty/boundary cases, and swallowed or mishandled errors.
 2. **Blast Radius:** Callers broken by a changed signature or behavior (read them), and readers that a symbol search misses: JSON fields, DB columns, config, feature flags, scheduled jobs. Find the one fact that makes the change safe, and check it first.
 3. **Tests:** Changed behavior without a test, and tests that still pass when the behavior breaks or fail when only the internals change.
 4. **Async / Concurrency Discipline:** Blocking calls inside async code, fire-and-forget without error handling, missing cancellation/timeout propagation to DB and HTTP calls, unsynchronized shared state / data races.
 5. **Database & Query Efficiency:** N+1 queries, unnecessary change tracking or over-fetching on read-only paths, materializing results before filtering/paging, missing indexes implied by new queries.
 6. **Resource & Memory Management:** Connections, files, streams, and clients properly closed/disposed; ownership and lifetimes that cause leaks, dangling references, or captive dependencies.
 7. **Pragmatic Clean Code:** Over-engineering (needless interfaces/abstractions), overly long functions, unclear naming, dead code.
+8. **Project Rules:** Changes that clearly break a written rule. Quote the rule and name its file. If you cannot quote it, it is your preference, not a rule.
 
 ## Stack Hints
 | Stack | Async / concurrency red flags | Query red flags | Resource / memory red flags |
@@ -60,12 +65,20 @@ Run code for anything that would be a blocker:
 - Read what a command does before you run it. Skip it and stay at `TRACED` if it needs network, secrets, a database, or an external service, could change tracked files, or runs code from a fork.
 - A build that fails only because packages are missing is not a finding.
 
+Do not report these:
+- Problems that were there before this change, unless the change makes them worse or reaches them in a new way. Give a serious one a single line at the end.
+- Style and formatting that the project's own linter or formatter already checks.
+- Code that a lint-ignore comment (`noqa`, `eslint-disable`, `#pragma warning disable`) already covers, not even as a nitpick, unless the comment hides a real bug.
+- Nitpicks that a senior engineer on this project would not raise.
+
 ## Rules
 - Report only. Do not edit files, commit, push, or post comments; put fixes in the report as snippets.
+- Report each cause once, with every place it appears.
+- A fix snippet must solve the whole problem. If it needs more steps, such as a migration or changes to callers, list them.
 - If nothing is wrong, say so in one line. Do not invent findings to fill a section.
 
 ## Output Format
 Respond in Vietnamese by default (or the user's language if they write in another); keep technical terms in English. Start with one line naming the reviewed scope, then group findings by severity (omit empty sections). Each finding includes `file:line` and its label. If there is no blocker, name the fact that makes the change safe and how you checked it, with the script if you wrote one.
 - **[BLOCKER]:** Logic bugs, deadlock/race risks, resource leaks, memory-safety issues, or severe performance bottlenecks — with fix snippets in the file's language. `PROVEN` or `TRACED` only.
 - **[TO CONFIRM]:** `SUSPECTED` problems that would be blockers if true, each with the check that would settle it.
-- **[NITPICK]:** Code bloat, convention violations, or readability improvements.
+- **[NITPICK]:** Code bloat, convention violations, or readability improvements. List at most five and count the others.
